@@ -1,9 +1,19 @@
-# Diseño de StorageMAP
+# Diseño y accesibilidad
 
-La vista de escritorio mantiene navegación y unidades a la izquierda. El selector superior sigue disponible en pantallas pequeñas. Por debajo de 941 px la navegación pasa arriba y hasta 700 px la lista apila ubicación y nombre.
+Storage Explorer abre el mapa de la unidad ficticia C. En escritorio, la barra lateral reúne las secciones y las unidades con su ocupación. La barra superior muestra la ruta, Demo Mode y el tema. El panel derecho resume la carpeta o muestra el nombre completo, ruta, categoría, tamaños y fecha del archivo seleccionado.
 
-Los tokens de src/ui/style.css controlan fondo, superficie, texto, borde, selección y acento. La clase dark cambia la paleta durante la sesión. La fuente prioriza Segoe UI Variable, Segoe UI y system-ui. Los iconos provienen de Lucide.
+El mapa asigna área según bytes ocupados. El color de una carpeta sigue a su hijo de mayor tamaño conocido. Las subdivisiones tenues anticipan su contenido, omitiendo niveles de hijo único y agrupando la cola cuando hay más de 24 bloques internos. Pulsar la carpeta abre el siguiente nivel real. Las etiquetas se acortan o se ocultan al faltar espacio. El foco y el puntero muestran nombre, ruta, tamaño y porcentaje.
 
-El anillo muestra la fracción de la capacidad asignada a cada categoría y reserva el gris claro para el espacio libre. Aplicaciones usa azul, juegos violeta, sistema rosa, vídeos naranja, imágenes amarillo, documentos verde, descargas turquesa y otros gris azulado. La leyenda incluye texto y tamaño, permite filtrar y comparte el orden de colores con la lista.
+El anillo de Overview usa como denominador la capacidad de la unidad y deja libre el tramo gris. En Categories el denominador es el total asignado del resultado. La leyenda permite filtrar. Los nombres y valores complementan los colores para poder interpretar los datos sin distinguir la paleta.
 
-Usar Tab y Mayús+Tab para mover el foco, Enter o Espacio para activar botones y flechas en el selector. Mantener contornos visibles y respetar la preferencia de movimiento reducido. Revisar [tema claro](overview.png), [oscuro](dark.png) y [móvil](mobile.png).
+## Adaptación y teclado
+
+- Los tokens de `src/ui/style.css` definen las superficies, el texto y las ocho categorías en ambos temas. Se prioriza Segoe UI Variable y se utilizan iconos Lucide.
+- Hasta 980 px, la navegación se abre en un diálogo. Hasta 760 px, los detalles pasan debajo del contenido y la fecha se consulta en el panel. La ruta admite desplazamiento horizontal.
+- Tab y Mayús+Tab recorren los controles. Enter o Espacio activan botones. En la lista, ↑ y ↓ mueven el foco, Inicio y Fin saltan a los extremos y Re Pág o Av Pág avanzan por grupos.
+- `/` enfoca la búsqueda fuera de los campos sin modificadores. Escape limpia la búsqueda o cierra la ayuda del mapa. El tema respeta `prefers-reduced-motion`.
+- La lista usa posición y tamaño del conjunto para tecnologías de asistencia. Un estado anuncia cambios en resultados y selección. Los botones del mapa exponen ruta, tamaño y porcentaje. Falta validar con lectores de pantalla reales.
+
+## Capturas con datos ficticios
+
+[Mapa claro](explorer.png) · [Mapa oscuro](dark.png) · [Lista y detalles](list.png) · [Categorías](categories.png) · [Resumen](overview.png) · [Móvil](mobile.png)
