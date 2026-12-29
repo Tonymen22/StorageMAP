@@ -102,6 +102,12 @@ export function Details({ ws }: { ws: Workspace }) {
             <dd>{format(entry.allocatedBytes)}</dd>
             <dt>Logical size</dt>
             <dd>{format(entry.logicalBytes)}</dd>
+            {entry.kind === "file" && entry.syntheticHash && (
+              <>
+                <dt>Synthetic hash</dt>
+                <dd>{entry.syntheticHash}</dd>
+              </>
+            )}
             <dt>Modified</dt>
             <dd>{entry.modifiedAt?.slice(0, 10) ?? "Unknown"}</dd>
           </dl>

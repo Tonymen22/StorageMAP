@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "StorageMAP · Demo v1",
+  "description": "La aplicación acepta solo las dos capturas generadas por el proyecto. El esquema describe la estructura. El proveedor comprueba además su contenido exacto.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "source", "snapshot"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "source": { "const": "StorageMAP-demo" },
+    "snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["capturedAt", "drives"],
+      "properties": {
+        "capturedAt": {
+          "enum": ["2025-01-01T00:00:00Z", "2025-04-01T00:00:00Z"]
+        },
+        "drives": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": { "$ref": "#/$defs/drive" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "bytes": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+    "drive": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["letter", "name", "capacityBytes", "root"],
+      "properties": {
+        "letter": { "enum": ["C", "D", "E"] },
+        "name": { "type": "string" },
+        "capacityBytes": { "$ref": "#/$defs/bytes" },
+        "root": { "$ref": "#/$defs/directory" }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "logicalBytes",
+        "allocatedBytes",
+        "modifiedAt"
+      ],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "modifiedAt": { "type": ["string", "null"], "format": "date-time" },
+        "logicalBytes": { "$ref": "#/$defs/bytes" },
+        "allocatedBytes": { "$ref": "#/$defs/bytes" }
+      }
+    },
+    "directory": {
+      "type": "object",
+      "allOf": [{ "$ref": "#/$defs/entry" }],
+      "unevaluatedProperties": false,
+      "required": ["children"],
+      "properties": {
+        "kind": { "const": "directory" },
+        "children": {
+          "type": "array",
+          "maxItems": 3000,
+          "items": {
+            "oneOf": [
+              { "$ref": "#/$defs/directory" },
+              { "$ref": "#/$defs/file" }
+            ]
+          }
+        }
+      }
+    },
+    "file": {
+      "type": "object",
+      "allOf": [{ "$ref": "#/$defs/entry" }],
+      "unevaluatedProperties": false,
+      "required": ["syntheticHash"],
+      "properties": {
+        "kind": { "const": "file" },
+        "syntheticHash": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

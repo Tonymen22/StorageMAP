@@ -6,6 +6,8 @@ import {
   type FileEntry,
 } from "../domain/model";
 
+import { classify, extension } from "./classify";
+export { extension };
 export function sum(values: (number | null)[]) {
   return values.reduce<number | null>(
     (a, b) => (a === null || b === null ? null : a + b),
@@ -42,25 +44,15 @@ export interface NodeInfo {
   category?: Category;
   extension: string;
 }
-export function extension(name: string) {
-  const dot = name.lastIndexOf(".");
-  return dot > 0
-    ? name
-        .slice(dot + 1)
-        .normalize()
-        .toLowerCase()
-    : "";
-}
-
 export function groupFiles(nodes: NodeInfo[]) {
   const totals = new Map<Category, number | null>(
     categories.map((c) => [c, 0]),
   );
-  for (const { entry } of nodes) {
+  for (const { entry, category } of nodes) {
     if (entry.kind === "file") {
-      const previous = totals.get(entry.category)!;
+      const previous = totals.get(category!)!;
       totals.set(
-        entry.category,
+        category!,
         previous === null || entry.allocatedBytes === null
           ? null
           : previous + entry.allocatedBytes,
@@ -116,8 +108,8 @@ export function analyze(drive: Drive): Analysis {
       }
     } else {
       files.push(node);
-      node.category = entry.category;
       node.extension = extension(entry.name);
+      node.category = classify(entry, path, node.extension);
       if (node.extension) extensions.add(node.extension);
     }
     node.end = nodes.length;

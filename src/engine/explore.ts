@@ -4,11 +4,17 @@ import type { Category } from "../domain/model";
 export const sorts = ["Size ↓", "Size ↑", "Modified ↓", "Modified ↑"] as const;
 export type Sort = (typeof sorts)[number];
 export interface Filters {
+  collection?: { label: string; indices: ReadonlySet<number> };
   name: string;
   category: Category | "";
   extension: string;
 }
-export const clearFilters: Filters = { name: "", category: "", extension: "" };
+export const clearFilters: Filters = {
+  collection: undefined,
+  name: "",
+  category: "",
+  extension: "",
+};
 
 export function trail(node: NodeInfo) {
   const result: NodeInfo[] = [];
@@ -33,9 +39,15 @@ export function explore(
   filters: Filters,
   filesOnly = false,
 ) {
-  const { extension, category } = filters;
+  const { extension, category, collection } = filters;
   const name = filters.name.normalize().toLowerCase().trim();
-  const recursive = !!(filesOnly || name || category || extension);
+  const recursive = !!(
+    collection ||
+    filesOnly ||
+    name ||
+    category ||
+    extension
+  );
   const rows: NodeInfo[] = [],
     roots: NodeInfo[] = [],
     files: NodeInfo[] = [];
@@ -45,7 +57,8 @@ export function explore(
       { entry } = node;
     const file = entry.kind === "file";
     const match = recursive
-      ? (!(category || extension || filesOnly) || file) &&
+      ? (!(category || extension || filesOnly || collection) || file) &&
+        (!collection || collection.indices.has(i)) &&
         (!category || node.category === category) &&
         (!extension || node.extension === extension) &&
         (!name || entry.name.normalize().toLowerCase().includes(name))
