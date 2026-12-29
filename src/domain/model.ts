@@ -18,7 +18,9 @@ interface Entry {
 }
 export interface FileEntry extends Entry {
   kind: "file";
-  category: Category;
+  syntheticHash?: string;
+  mime?: string;
+  system?: boolean;
 }
 export interface Directory extends Entry {
   kind: "directory";
@@ -34,6 +36,13 @@ export interface Snapshot {
   capturedAt: string | null;
   drives: Drive[];
 }
+export interface LoadOptions {
+  signal?: AbortSignal;
+  onProgress?: (completed: number, total: number) => void;
+}
 export interface StorageProvider {
-  snapshot(): Promise<Snapshot>;
+  snapshot(options?: LoadOptions): Promise<Snapshot>;
+  batches?(
+    options?: LoadOptions,
+  ): AsyncIterable<readonly (FileEntry | Directory)[]>;
 }

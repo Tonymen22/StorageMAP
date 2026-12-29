@@ -17,3 +17,14 @@ El anillo de Overview usa como denominador la capacidad de la unidad y deja libr
 ## Capturas con datos ficticios
 
 [Mapa claro](explorer.png) · [Mapa oscuro](dark.png) · [Lista y detalles](list.png) · [Categorías](categories.png) · [Resumen](overview.png) · [Móvil](mobile.png)
+
+## Vistas del Sprint 02
+
+La barra lateral agrupa las cuatro vistas de análisis. Cada una muestra la fecha de referencia, el estado del informe y una opción de repetir el análisis. La selección de duplicados vive en memoria y se restablece al cambiar de unidad o instantánea.
+
+- [Insights](insights.png) muestra las reglas y el total único. Cada hallazgo abre la lista filtrada. El panel lateral contextualiza las concentraciones de espacio.
+- [Duplicate Finder](duplicates.png) permite comparar rutas y marcar copias. Un aviso accesible aparece al seleccionar todas las de un grupo.
+- [File Age](file-age.png) representa la proporción del espacio usado y permite abrir cada intervalo.
+- [Snapshots en tema oscuro](snapshots.png) compara ambas capturas y permite intercambiar el JSON por texto, sin selectores de archivos.
+- [Sunburst](sunburst.png) usa `partition` de D3. El ángulo representa los bytes conocidos y cada anillo corresponde a un nivel. Se muestran hasta 60 sectores iniciales y un presupuesto de 90 por cada uno de los dos niveles siguientes. Los grupos agregados conservan el peso de la cola y abren la lista. Foco y puntero muestran la ruta, tamaño y porcentaje. Enter y Espacio activan el sector. La lista comparte filtros y selección e incluye los ceros y tamaños desconocidos.
+- [Insights en móvil](insights-mobile.png) apila el resumen bajo las reglas. El color se acompaña de texto, recuentos y valores.

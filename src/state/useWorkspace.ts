@@ -13,14 +13,19 @@ export const pages = [
   "Overview",
   "Storage Explorer",
   "Largest Files",
+  "Insights",
+  "Duplicate Finder",
+  "File Age",
+  "Snapshots",
   "Settings",
   "About",
 ] as const;
-export const modes = ["Treemap", "List", "Categories"] as const;
+export const modes = ["Treemap", "List", "Sunburst", "Categories"] as const;
 export type Page = (typeof pages)[number];
 export type Mode = (typeof modes)[number];
 
-export function useWorkspace(snapshot: Snapshot) {
+export function useWorkspace(initial: Snapshot) {
+  const [snapshot, setSnapshot] = useState(initial);
   const [page, setPage] = useState<Page>("Storage Explorer");
   const [drive, setDrive] = useState(snapshot.drives[0]);
   const [mode, setMode] = useState<Mode>("Treemap");
@@ -28,6 +33,7 @@ export function useWorkspace(snapshot: Snapshot) {
   const [selected, setSelected] = useState<NodeInfo>();
   const [filters, setFilters] = useState(clearFilters);
   const [sort, setSort] = useState<Sort>("Size ↓");
+  const [marked, setMarked] = useState(new Set<number>());
   const [dark, setDark] = useState(false);
   const data = useMemo(() => analyze(drive), [drive]);
   const folder = location ?? data.root;
@@ -42,6 +48,7 @@ export function useWorkspace(snapshot: Snapshot) {
     if (
       largest &&
       sort === "Size ↓" &&
+      !filters.collection &&
       !filters.name &&
       !filters.extension &&
       !filters.category
@@ -83,7 +90,30 @@ export function useWorkspace(snapshot: Snapshot) {
     setMode("List");
     setSelected(node);
   }
+  function load(next: Snapshot) {
+    setMarked(new Set());
+    setSnapshot(next);
+    setDrive(
+      next.drives.find((d) => d.letter === drive.letter) ?? next.drives[0],
+    );
+    setLocation(undefined);
+    setSelected(undefined);
+    setFilters(clearFilters);
+  }
+  function inspect(label: string, indices: Iterable<number>) {
+    open(data.root);
+    setMode("List");
+    setFilters({
+      ...clearFilters,
+      collection: { label, indices: new Set(indices) },
+    });
+  }
   return {
+    snapshot,
+    load,
+    inspect,
+    marked,
+    setMarked,
     page,
     go,
     drive,
@@ -105,6 +135,7 @@ export function useWorkspace(snapshot: Snapshot) {
     dark,
     toggle: () => setDark(!dark),
     select: (d: typeof drive) => {
+      setMarked(new Set());
       setDrive(d);
       setLocation(undefined);
       setSelected(undefined);

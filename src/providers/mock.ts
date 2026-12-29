@@ -1,5 +1,5 @@
 import {
-  categories,
+  type LoadOptions,
   type FileEntry,
   type StorageProvider,
 } from "../domain/model";
@@ -25,6 +25,33 @@ const names = [
   "Project Archive.zip",
 ];
 const extensions = ["dll", "pak", "sys", "mov", "jpg", "pdf", "zip", "bak"];
+export const captures = [
+  "2025-01-01T00:00:00Z",
+  "2025-04-01T00:00:00Z",
+] as const;
+export type Capture = (typeof captures)[number];
+// Deliberate matches and near misses. All identifiers are invented.
+const extras: Record<number, [string, number, string, number | null][]> = {
+  0: [["Studio Setup.msi", 820, "demo-studio", 120]],
+  3: [["Coastline.mp4", 1800, "demo-film", 228]],
+  4: [["Portrait.jpg", 12, "portrait-a", 14]],
+  5: [
+    ["Annual report.pdf", 42, "report-a", 530],
+    ["Draft.tmp", 18, "scratch", 38],
+  ],
+  6: [
+    ["Studio Setup.msi", 820, "demo-studio", 160],
+    ["Project files.zip", 670, "demo-archive", 750],
+    ["Preview.tmp", 240, "preview", 45],
+    ["Annual report.pdf", 42, "report-b", 98],
+  ],
+  7: [
+    ["Coastline copy.mp4", 1800, "demo-film", 480],
+    ["Project files.zip", 670, "demo-archive", 500],
+    ["Portrait.jpg", 12, "portrait-b", null],
+    ["Studio Setup.msi", 820, "demo-studio", 365],
+  ],
+};
 const specs = [
   ["C", "Local Disk", 512, [94.6, 78.2, 62.4, 48.8, 36.5, 26.3, 18.7, 13.4]],
   ["D", "Data", 1000, [36, 102, 0, 264, 114, 38, 15, 41]],
@@ -34,31 +61,57 @@ export class MockStorageProvider implements StorageProvider {
   constructor(
     private seed = 42,
     private empty = false,
+    private capture: Capture = captures[1],
   ) {}
-  async snapshot() {
+  async snapshot(options?: LoadOptions) {
+    options?.signal?.throwIfAborted();
+    const reference = Date.parse(this.capture);
     let state = this.seed;
     const random = () =>
       (state = (Math.imul(1664525, state) + 1013904223) >>> 0) / 2 ** 32;
     return {
-      capturedAt: "2025-04-01T00:00:00Z",
-      drives: specs.map(([letter, name, gb, sizes]) => {
+      capturedAt: this.capture,
+      drives: specs.map(([letter, name, gb, sizes], driveIndex) => {
+        options?.signal?.throwIfAborted();
         const root = directory(letter, letter + ":", []);
         if (!this.empty)
-          categories.forEach((category, i) => {
+          [
+            "Applications",
+            "Games",
+            "System",
+            "Videos",
+            "Images",
+            "Documents",
+            "Downloads",
+            "Other",
+          ].forEach((label, i) => {
             if (!sizes[i]) return;
-            let remaining = Math.round(sizes[i] * 1e9);
+            let remaining = Math.round(
+              sizes[i] *
+                1e9 *
+                (this.capture === captures[0]
+                  ? [0.9, 1, 0.98, 0.74, 0.84, 0.95, 1.12, 1][i]
+                  : 1),
+            );
             const files: FileEntry[] = [];
-            function add(name: string, bytes: number) {
+            function add(
+              name: string,
+              bytes: number,
+              hash?: string,
+              days: number | null = 1 + Math.floor(random() ** 2 * 730),
+            ) {
               files.push({
                 kind: "file",
                 id: letter + "/" + i + "/" + files.length,
                 name,
-                category,
+                syntheticHash:
+                  hash ?? "unique-" + letter + "-" + i + "-" + files.length,
                 allocatedBytes: bytes,
                 logicalBytes: bytes,
-                modifiedAt: new Date(
-                  Date.UTC(2025, 2, 1 + Math.floor(random() * 30)),
-                ).toISOString(),
+                modifiedAt:
+                  days === null
+                    ? null
+                    : new Date(reference - days * 86400000).toISOString(),
               });
               remaining -= bytes;
             }
@@ -71,14 +124,13 @@ export class MockStorageProvider implements StorageProvider {
                 ),
               ),
             );
+            if (letter === "C")
+              for (const [name, mb, hash, days] of extras[i] ?? [])
+                add(name, mb * 1e6, hash, days);
             const count = [45, 24, 80, 20, 125, 100, 14, 10][i];
             for (let j = count; j > 0; j--)
               add(
-                category +
-                  " " +
-                  String(j).padStart(3, "0") +
-                  "." +
-                  extensions[i],
+                label + " " + String(j).padStart(3, "0") + "." + extensions[i],
                 j === 1
                   ? remaining
                   : Math.min(
@@ -86,7 +138,7 @@ export class MockStorageProvider implements StorageProvider {
                       Math.floor((remaining / j) * (0.6 + random() * 0.8)),
                     ),
               );
-            if (category === "Documents")
+            if (label === "Documents")
               add(
                 "Diseño & 日本語 — " + "Resumen anual ".repeat(10) + ".txt",
                 0,
@@ -111,6 +163,7 @@ export class MockStorageProvider implements StorageProvider {
             dir.children.map((c) => (c.kind === "directory" ? total(c) : c)),
           );
         }
+        options?.onProgress?.(driveIndex + 1, specs.length);
         return { letter, name, capacityBytes: gb * 1e9, root: total(root) };
       }),
     };

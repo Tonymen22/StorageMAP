@@ -5,6 +5,10 @@ import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { MockStorageProvider } from "../providers/mock";
 
+import { analyze } from "../engine/analyze";
+import { growth, intelligence } from "../engine/intelligence";
+import type { Reply } from "../workers/protocol";
+
 let root: Root;
 beforeEach(async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -91,9 +95,9 @@ it("windows large lists and supports keyboard access and ordering", () => {
   set("Sort by", "Size ↑");
   expect(get(".row[data-index]").textContent).toContain("0 B");
   set("Sort by", "Modified ↓");
-  expect(get(".row[data-index]").textContent).toContain("2025-03-30");
+  expect(get(".row[data-index]").textContent).toContain("2025-03-31");
   set("Sort by", "Modified ↑");
-  expect(get(".row[data-index]").textContent).toContain("2025-03-01");
+  expect(get(".row[data-index]").textContent).toContain("2023-03-13");
 });
 it("resets the scope on a drive switch and keeps the theme in session", () => {
   click('.tile[aria-label*="Games"]');
@@ -103,4 +107,85 @@ it("resets the scope on a drive switch and keeps the theme in session", () => {
   expect(get(".crumbs [aria-current]").textContent).toContain("USB Drive");
   expect(get(".status").textContent).toContain("20 GB");
   expect(get('.tile[aria-label*="Games"]')).toBeNull();
+});
+
+class TestWorker {
+  static last: TestWorker;
+  constructor() {
+    TestWorker.last = this;
+  }
+  terminate = vi.fn();
+  postMessage = vi.fn();
+  onmessage?: (e: { data: Reply }) => void;
+  onerror?: () => void;
+  send(data: Reply) {
+    act(() => this.onmessage?.({ data }));
+  }
+}
+async function complete() {
+  const snapshot = await new MockStorageProvider().snapshot();
+  const a = analyze(snapshot.drives[0]);
+  TestWorker.last.send({
+    stage: "Complete",
+    report: intelligence(a, snapshot.capturedAt),
+    changes: growth(a, a),
+  });
+}
+it("terminates cancelled jobs, drops stale messages and can retry errors", async () => {
+  vi.stubGlobal("Worker", TestWorker);
+  click(".app>aside .analysis-nav button");
+  const first = TestWorker.last;
+  expect(first.postMessage).toHaveBeenCalledWith({
+    kind: "demo",
+    letter: "C",
+    date: "2025-04-01T00:00:00Z",
+  });
+  first.send({ stage: "Processing", percent: 45 });
+  expect(get("progress").getAttribute("value")).toBe("45");
+  click(".empty button");
+  expect(first.terminate).toHaveBeenCalled();
+  first.send({ stage: "Processing", percent: 70 });
+  expect(get(".empty").textContent).toContain("Cancelled");
+  click(".empty button");
+  act(() => TestWorker.last.onerror?.());
+  expect(get(".empty").textContent).toContain("Analysis unavailable");
+  click(".empty button");
+  await complete();
+  click("button.finding");
+  expect(document.querySelectorAll(".row[data-index]")).toHaveLength(7);
+  expect(get(".status").textContent).toContain("Duplicate files");
+  click(".modes button:nth-child(3)");
+  expect(document.querySelectorAll(".sun path")).toHaveLength(7);
+  click(".status button");
+  expect(get(".status").textContent).not.toContain("Duplicate files");
+});
+it("uses the same selection and breadcrumbs for radial and rectangular maps", () => {
+  click(".modes button:nth-child(3)");
+  key(get('.sun path[aria-label*="Games"]'), "Enter");
+  expect(get(".crumbs [aria-current]").textContent).toBe("Games");
+  set("Extension", "pak");
+  key(get(".sun path"), " ");
+  click(".modes button:first-child");
+  expect(get(".tile[aria-pressed=true]")).toBeTruthy();
+  expect(get(".file-info").textContent).toContain("Orbit Worlds.pak");
+});
+it("warns for every copy, shows the selected size and reveals a file", async () => {
+  vi.stubGlobal("Worker", TestWorker);
+  click(".app>aside .analysis-nav button:nth-of-type(2)");
+  await complete();
+  click(".duplicate input");
+  expect(get(".selection-bar").textContent).toContain("1 selected · 1.8 GB");
+  expect(get('[role="alert"]')).toBeNull();
+  click(".duplicate + .duplicate input");
+  expect(get('[role="alert"]').textContent).toContain("All copies");
+  click(".duplicate button");
+  expect(get(".file-info").textContent).toContain("Coastline");
+});
+it("navigates from unknown modification dates to the exact file set", async () => {
+  vi.stubGlobal("Worker", TestWorker);
+  click(".app>aside .analysis-nav button:nth-of-type(3)");
+  await complete();
+  click("button.band:last-of-type");
+  expect(get(".status").textContent).toContain("Unknown date");
+  expect(get(".scroll").textContent).toContain("Portrait.jpg");
 });

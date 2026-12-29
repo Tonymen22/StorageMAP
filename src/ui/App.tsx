@@ -1,6 +1,11 @@
 import { useEffect, useRef } from "react";
 import {
   LayoutGrid,
+  Lightbulb,
+  Copy,
+  Clock3,
+  Camera,
+  Disc3,
   FolderOpen,
   Files,
   Settings,
@@ -39,8 +44,20 @@ import { TreeMap } from "../visualizations/TreeMap";
 import { EntryList } from "./EntryList";
 import { Details, Distribution } from "./Details";
 
-const icons = [LayoutGrid, FolderOpen, Files, Settings, Info];
-const views = [PanelsTopLeft, List, ChartPie];
+import { Sunburst } from "../visualizations/Sunburst";
+import { Intelligence } from "./Intelligence";
+const icons = [
+  LayoutGrid,
+  FolderOpen,
+  Files,
+  Lightbulb,
+  Copy,
+  Clock3,
+  Camera,
+  Settings,
+  Info,
+];
+const views = [PanelsTopLeft, List, Disc3, ChartPie];
 
 function Sidebar({
   ws,
@@ -86,6 +103,10 @@ function Sidebar({
         </button>
       </div>
       <nav aria-label="Workspace">{[0, 1, 2].map(nav)}</nav>
+      <nav className="analysis-nav" aria-label="Analysis">
+        <h3>Analysis</h3>
+        {[3, 4, 5, 6].map(nav)}
+      </nav>
       <div className="drives">
         <h3>Drives</h3>
         {snapshot.drives.map((d) => {
@@ -119,7 +140,7 @@ function Sidebar({
         })}
       </div>
       <nav className="bottom" aria-label="Preferences">
-        {[3, 4].map(nav)}
+        {[7, 8].map(nav)}
       </nav>
     </aside>
   );
@@ -230,6 +251,7 @@ function Explorer({ ws }: { ws: Workspace }) {
     <>
       <Tools ws={ws} />
       <div className="status" role="status">
+        {ws.filters.collection && <b>{ws.filters.collection.label}</b>}
         {selected && (
           <span className="selection">
             Selected {selected.entry.name} ·{" "}
@@ -242,7 +264,10 @@ function Explorer({ ws }: { ws: Workspace }) {
           {results.unmapped ? "mapped" : ""}
         </span>
         {rows.length > 0 &&
-          (ws.filters.name || ws.filters.extension || ws.filters.category) && (
+          (ws.filters.collection ||
+            ws.filters.name ||
+            ws.filters.extension ||
+            ws.filters.category) && (
             <button className="link" onClick={() => ws.filter(clearFilters)}>
               Clear filters <X />
             </button>
@@ -258,7 +283,10 @@ function Explorer({ ws }: { ws: Workspace }) {
         <section className="empty">
           <FolderSearch />
           <h2>{results.recursive ? "No results" : "This folder is empty"}</h2>
-          {(ws.filters.name || ws.filters.category || ws.filters.extension) && (
+          {(ws.filters.collection ||
+            ws.filters.name ||
+            ws.filters.category ||
+            ws.filters.extension) && (
             <button className="action" onClick={() => ws.filter(clearFilters)}>
               Clear filters
             </button>
@@ -270,6 +298,8 @@ function Explorer({ ws }: { ws: Workspace }) {
         <div className="split">
           {list ? (
             <EntryList rows={rows} selected={selected} activate={activate} />
+          ) : results.positive.length && mode === "Sunburst" ? (
+            <Sunburst ws={ws} />
           ) : results.positive.length ? (
             <TreeMap
               positive={results.positive}
@@ -293,8 +323,9 @@ function Explorer({ ws }: { ws: Workspace }) {
   );
 }
 
-export function App({ snapshot }: { snapshot: Snapshot }) {
-  const ws = useWorkspace(snapshot);
+export function App({ snapshot: initial }: { snapshot: Snapshot }) {
+  const ws = useWorkspace(initial);
+  const snapshot = ws.snapshot;
   const { page, drive, folder, mode, setMode, dark, toggle, open } = ws;
   const explorer = page === "Storage Explorer";
   const menu = useRef<HTMLDialogElement>(null);
@@ -383,6 +414,11 @@ export function App({ snapshot }: { snapshot: Snapshot }) {
             )}
           </div>
           {(explorer || page === "Largest Files") && <Explorer ws={ws} />}
+          {["Insights", "Duplicate Finder", "File Age", "Snapshots"].includes(
+            page,
+          ) && (
+            <Intelligence key={drive.letter + snapshot.capturedAt} ws={ws} />
+          )}
           {page === "Overview" && (
             <>
               <Distribution ws={ws} overview />
