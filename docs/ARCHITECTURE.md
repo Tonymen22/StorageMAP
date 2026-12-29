@@ -1,22 +1,26 @@
-# Arquitectura
+# Arquitectura del explorador
 
-El punto de composición en `src/main.tsx` obtiene una única instantánea asíncrona de MockStorageProvider e inyecta el resultado en React. Un fallo de carga muestra un aviso. La aplicación funciona en memoria sin backend, cuentas, persistencia ni llamadas externas de análisis.
+`src/main.tsx` carga una única instantánea asíncrona de `MockStorageProvider` y la entrega a React. Un error de carga muestra un aviso. La aplicación funciona en memoria sin backend, cuentas, persistencia ni telemetría.
 
-| Módulo         | Responsabilidad                                                                |
-| -------------- | ------------------------------------------------------------------------------ |
-| domain         | Contrato StorageProvider.snapshot() y tipos de la instantánea                  |
-| providers      | Generar árboles Windows ficticios con semilla                                  |
-| engine         | Sumar bytes, recorrer el árbol, agrupar y ordenar archivos, formatear unidades |
-| state          | useWorkspace mantiene unidad, vista, ruta, filtro y tema                       |
-| visualizations | Representar el resultado del análisis mediante SVG                             |
-| ui             | Navegación y presentación en React                                             |
+| Módulo         | Responsabilidad                                                                                      |
+| -------------- | ---------------------------------------------------------------------------------------------------- |
+| domain         | Contrato de lectura `StorageProvider.snapshot(): Promise<Snapshot>`, tipos discriminados e identidad |
+| providers      | Generación determinista de árboles ficticios y del escenario sintético de carga                      |
+| engine/analyze | Validación de capacidad, agregación, índice en preorden y contrato de salida `Analysis`              |
+| engine/explore | Consulta del subárbol, eliminación de solapamientos para los gráficos y comparación de filas         |
+| engine/layout  | Agrupación por peso y cálculo de rectángulos con `d3-hierarchy`                                      |
+| state          | `useWorkspace` comparte unidad, carpeta, selección, filtros, orden, modo y tema                      |
+| visualizations | Mapa adaptable y anillo SVG                                                                          |
+| ui             | Controles, detalles, alternativa textual y ventana de filas                                          |
 
-El estado pertenece a una sola raíz. Si varias ramas necesitan suscripciones independientes se podrá introducir Zustand. El anillo solo necesita arcos proporcionales. Para jerarquías futuras se evaluará d3-hierarchy de forma aislada. Vite utiliza esbuild-wasm y Rollup WASM mediante overrides de npm para evitar binarios nativos.
+## Coste y ciclo de vida
 
-## Evolución propuesta
+La identidad de la unidad controla la memoización de `analyze`. Cada nodo conoce su padre y los límites del subárbol, por lo que buscar en una carpeta recorre solo su intervalo. El resultado se memoriza por carpeta, filtros y alcance. Cambiar de tema o seleccionar un archivo conserva el análisis y los resultados. La lista se ordena cuando resulta necesaria. Largest Files sin filtros reutiliza el orden descendente ya calculado.
 
-- SnapshotStorageProvider validaría instantáneas serializadas con versión de esquema.
-- BrowserStorageProvider podría adaptar una selección explícita del navegador.
-- NativeStorageProvider podría convertir respuestas de comandos Tauri a Snapshot. En Windows, Rust se ocuparía del acceso autorizado, límites, errores y cancelación. El contrato asíncrono evita exponer IPC a los componentes.
+La consulta y agrupación recorren como máximo el subárbol completo. Ordenar los archivos o seleccionar los bloques mayores mediante ordenación cuesta O(n log n). El índice conserva las rutas en memoria. El cálculo es síncrono y puede bloquear la interfaz en escenarios grandes. [Mediciones y límites](BENCHMARKS.md).
 
-Ninguno de esos tres proveedores existe actualmente. Cualquier acceso real o instalación nativa exige revisar las restricciones con el propietario. Antes de escalar a millones de entradas habrá que medir con árboles sintéticos y evaluar paginación, cálculo incremental y virtualización.
+`d3-hierarchy` es la única nueva dependencia de ejecución. `treemapBinary` reparte el área sin redondear ni imponer dimensiones mínimas. `ResizeObserver` actualiza la geometría al cambiar el contenedor. La interfaz monta hasta 150 botones de mapa y 40 filas de lista. Vitest usa jsdom solo en desarrollo para verificar las interacciones. Vite mantiene esbuild y Rollup en WebAssembly.
+
+## Evolución
+
+Los proveedores futuros podrían devolver instantáneas versionadas y el motor podría construir `Analysis` de forma incremental. Antes de admitir otras fuentes habrá que definir límites, errores y cancelación. No hay proveedor de archivos locales, puente nativo ni escaneo. Cualquier cambio de ese alcance requiere autorización del propietario según [SECURITY.md](../SECURITY.md).

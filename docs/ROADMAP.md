@@ -1,16 +1,21 @@
 # Hoja de ruta
 
-## Sprint 00
+## Sprint 00 completado
 
-Base web con análisis en memoria, datos sintéticos, navegación, diseño adaptable, pruebas de dominio y flujo de despliegue estático. Publicación pendiente de un remoto autorizado.
+Base web, proveedor ficticio, análisis en memoria, navegación, temas, pruebas y flujo de GitHub Pages.
 
-## Sprint 01 propuesto, pendiente de aprobación
+## Sprint 01 en revisión
 
-1. Buscar por nombre y extensión y ordenar por tamaño o fecha, verificando Unicode, empates y valores desconocidos.
-2. Diseñar un mapa jerárquico con d3-hierarchy, navegación por teclado y una alternativa textual con los mismos totales.
-3. Probar árboles sintéticos extensos, medir tiempos de interacción y decidir si virtualizar las listas.
-4. Automatizar en CI las pruebas de navegación y accesibilidad.
+- Mapa proporcional navegable, lista virtualizada, anillo por categorías y panel de detalles.
+- Búsqueda local, filtros combinados y ordenación por tamaño o modificación.
+- Adaptación a móvil, navegación por teclado, pruebas de interacción y [escenarios hasta 100.000 entradas](BENCHMARKS.md).
 
-## Futuro sin fecha
+## Decisiones del propietario antes de la promoción pública
 
-Evaluar instantáneas versionadas y distribución para Windows con Tauri y Rust. Los proveedores futuros requieren revisión de seguridad y autorización expresa antes de cambiar los límites actuales.
+1. Confirmar titularidad y derechos sobre las contribuciones. Elegir las condiciones de uso, revisar avisos de terceros y, si procede, aprobar un archivo de licencia. MIT sigue siendo una propuesta.
+2. Revisar posibles confusiones con _Storage Map_. Una búsqueda preliminar en GitHub identifica, entre otros, [openbrian/StorageMap](https://github.com/openbrian/StorageMap) y [sliss/storage-map](https://github.com/sliss/storage-map). La similitud del nombre justifica comparar finalidad, público, icono y canales de distribución. La búsqueda no determina la disponibilidad jurídica de la marca.
+3. Comprobar registros de marcas en los mercados previstos, dominios y tiendas de aplicaciones. Decidir si mantener el nombre o adoptar uno más distintivo antes de invertir en promoción. Registrar esa decisión por separado.
+
+## Futuro sin iniciar
+
+El Sprint 02 queda pendiente de definición y autorización. Evaluar instantáneas versionadas y, a más largo plazo, distribución nativa para Windows. Siguen vigentes las [restricciones de seguridad](../SECURITY.md).

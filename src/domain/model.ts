@@ -10,6 +10,7 @@ export const categories = [
 ] as const;
 export type Category = (typeof categories)[number];
 interface Entry {
+  readonly id: string;
   name: string;
   modifiedAt: string | null;
   logicalBytes: number | null;

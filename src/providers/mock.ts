@@ -8,10 +8,10 @@ const folders = [
   "Program Files/Studio",
   "Games/Orbit",
   "Windows/System32",
-  "Users/Demo/Videos",
-  "Users/Demo/Pictures",
+  "Videos",
+  "Pictures",
   "Users/Demo/Documents",
-  "Users/Demo/Downloads",
+  "Downloads",
   "Backup",
 ];
 const names = [
@@ -42,7 +42,7 @@ export class MockStorageProvider implements StorageProvider {
     return {
       capturedAt: "2025-04-01T00:00:00Z",
       drives: specs.map(([letter, name, gb, sizes]) => {
-        const root = directory(letter + ":", []);
+        const root = directory(letter, letter + ":", []);
         if (!this.empty)
           categories.forEach((category, i) => {
             if (!sizes[i]) return;
@@ -51,6 +51,7 @@ export class MockStorageProvider implements StorageProvider {
             function add(name: string, bytes: number) {
               files.push({
                 kind: "file",
+                id: letter + "/" + i + "/" + files.length,
                 name,
                 category,
                 allocatedBytes: bytes,
@@ -96,7 +97,7 @@ export class MockStorageProvider implements StorageProvider {
               const existing = parent.children.find((c) => c.name === part);
               if (existing?.kind === "directory") parent = existing;
               else {
-                const child = directory(part, []);
+                const child = directory(parent.id + "/" + part, part, []);
                 parent.children.push(child);
                 parent = child;
               }
@@ -105,6 +106,7 @@ export class MockStorageProvider implements StorageProvider {
           });
         function total(dir: typeof root): typeof root {
           return directory(
+            dir.id,
             dir.name,
             dir.children.map((c) => (c.kind === "directory" ? total(c) : c)),
           );

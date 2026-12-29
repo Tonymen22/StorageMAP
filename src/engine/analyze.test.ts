@@ -21,23 +21,23 @@ it("conserves both byte counts at every level", async () => {
     check(d.root);
     const { files, groups, free, used } = analyze(d);
     expect(sum(groups.map((g) => g.size))).toBe(used);
-    expect(sum(files.map((f) => f.allocatedBytes))).toBe(used);
+    expect(sum(files.map((f) => f.entry.allocatedBytes))).toBe(used);
     expect(free! + used!).toBe(d.capacityBytes);
     expect(
       files.every(
         (f, i) =>
-          Number.isSafeInteger(f.allocatedBytes) &&
-          f.allocatedBytes! >= 0 &&
-          (!i || files[i - 1].allocatedBytes! >= f.allocatedBytes!),
+          Number.isSafeInteger(f.entry.allocatedBytes) &&
+          f.entry.allocatedBytes! >= 0 &&
+          (!i || files[i - 1].entry.allocatedBytes! >= f.entry.allocatedBytes!),
       ),
     ).toBe(true);
   }
 });
 it("preserves nested Unicode and zero byte entries", async () => {
   const { files } = analyze((await sample()).drives[0]);
-  const zero = files.find((f) => f.logicalBytes === 0)!;
-  expect(zero.name.length).toBeGreaterThan(120);
-  expect(zero.name).toContain("& 日本語");
+  const zero = files.find((f) => f.entry.logicalBytes === 0)!;
+  expect(zero.entry.name.length).toBeGreaterThan(120);
+  expect(zero.entry.name).toContain("& 日本語");
   expect(zero.path).toBe("C:\\Users\\Demo\\Documents\\");
 });
 it("supports empty drives", async () => {
